@@ -159,6 +159,20 @@ const data = { ...clientData(lang), strings, wiki: url(lang, 'wiki/'), test: url
       box.append(wrap);
     });
 
+    // a percentage that does not fit its segment (narrow screens) is hidden rather than cut off:
+    // a clipped "29.5%" would read as "9.5%"
+    const fitLabels = () => document.querySelectorAll('.vbar-track span').forEach((sp) => {
+      if (sp.dataset.label == null) sp.dataset.label = sp.textContent;
+      const cs = getComputedStyle(sp);
+      const room = sp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const probe = document.createElement('i');
+      probe.style.fontStyle = 'normal';
+      probe.textContent = sp.dataset.label;
+      sp.replaceChildren(probe);
+      if (probe.offsetWidth > room) sp.replaceChildren();
+    });
+    addEventListener('resize', fitLabels);
+
     // pro: every sub-dimension as a small bar, grouped by axis; and how consistent the answers were
     if (subs) {
       const box2 = $('[data-r-subs]');
@@ -188,6 +202,7 @@ const data = { ...clientData(lang), strings, wiki: url(lang, 'wiki/'), test: url
       });
       $('[data-r-subs-card]').hidden = false;
     }
+    fitLabels();
     if (c != null) {
       const cert = $('[data-r-cert]');
       const pct = Math.round(c * 100);

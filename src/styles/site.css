@@ -326,6 +326,36 @@ a.cell:hover { outline: 2px solid #111; outline-offset: -2px; z-index: 3; }
 .table tbody tr:hover td { background: var(--bg-alt); }
 .table td b { color: var(--ink-strong); }
 
+/* ======================================================= arena */
+.arena-page { padding: calc(var(--nav-h) + 2.5rem) 0 1rem; }
+.arena-head h1 { font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.03em; color: var(--ink-strong); line-height: 1.1; }
+.arena-head p { color: var(--muted); margin-top: 0.5rem; max-width: 46em; }
+.duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1.25rem; align-items: stretch; margin-top: 2rem; }
+.duel-side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem; padding: 1.75rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.duel-side:hover, .duel-side:focus-visible { border-color: var(--accent); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.07); outline: none; }
+.duel-side h2 { font-size: 1.3rem; color: var(--ink-strong); letter-spacing: -0.01em; }
+.duel-side .motto { color: var(--muted); font-style: italic; }
+.duel-side [data-pick] { margin-top: 1rem; pointer-events: none; }
+.duel-vs { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.duel-vs .vs { font-weight: 800; letter-spacing: 0.1em; color: var(--faint); }
+.arena-foot { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1.25rem; color: var(--muted); font-size: 0.9rem; }
+.arena-foot .label { margin-left: auto; }
+.arena-board { margin-top: 3.5rem; }
+.arena-board-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; }
+.arena-board-head h2 { font-size: 1.75rem; letter-spacing: -0.02em; color: var(--ink-strong); }
+.arena-board-head .sub { color: var(--muted); margin-top: 0.3rem; max-width: 46em; }
+.arena-note { font-size: 0.85rem; margin-top: 0.6rem; }
+.arena-ide { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ink); }
+.arena-ide .ball { flex-shrink: 0; }
+.arena-ide b { display: block; color: var(--ink-strong); }
+.arena-ide i { display: block; font-style: normal; font-size: 0.82rem; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+table tbody tr.on-stage td { background: var(--accent-soft); }
+@media (max-width: 1000px) {
+    .duel { grid-template-columns: minmax(0, 1fr); }
+    .duel-vs { flex-direction: row; gap: 1rem; }
+    .arena-foot .label { margin-left: 0; }
+}
+
 /* ======================================================= small screens */
 @media (max-width: 1200px) { .doc { grid-template-columns: 200px minmax(0, 1fr); } .doc-toc { display: none; } }
 @media (max-width: 1000px) {

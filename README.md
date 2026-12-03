@@ -7,8 +7,9 @@ A political compass for AI research. Is intelligence built on **language** or on
 - **Chart** — 165 ideologies on a 13 × 12 grid with a ring of extreme titles, shaded by paradigm, like the big ideology charts of the political compass world.
 - **Tests** — a quick test (10 statements, 9 camps), a full test (50 statements, 5 axes, your exact cell, titles at the extremes), and a pro test (120 statements scored on 13 sub-dimensions, then up to 8 adaptive follow-ups that tell your nearest cells apart, plus a consistency score). Results are shareable links and images.
 - **Wiki** — an entry for every ideology in English and Chinese: beliefs, arguments, critiques, representative works, and friends / frenemies / enemies.
+- **Arena** — two ideologies at random; pick the one that is better, and an Elo leaderboard follows. Nothing to sign up for: the picks stay in your browser.
 
-给 AI 研究做一张政治图谱：图谱、三套测试（简单版、完整版、专业版）、每个主义的中英文百科词条。
+给 AI 研究做一张政治图谱：图谱、三套测试（简单版、完整版、专业版）、每个主义的中英文百科词条，以及两两对比的竞技场和浏览器里的 Elo 排行榜。
 
 ## Run it
 
@@ -30,6 +31,8 @@ npm run build      # validate, then build to dist/
 | `data/tests.yaml` | Which statements each test uses, the pro test's follow-up pool, and the question-bank versions |
 | `data/camps.yaml`, `data/axes.yaml`, `data/levels.yaml` | The quick test's nine camps, the five axes, the nine paradigm levels |
 | `src/lib/compass.js` | Scoring and matching |
+| `src/lib/arena.js` | The arena's Elo ratings and pairing |
+| `src/pages/[lang]/arena.astro` | The arena page: the duel and the leaderboard |
 | `scripts/validate.mjs` | The checks every pull request must pass |
 | `data/calibration/`, `scripts/calibrate.mjs` | How every ideology was placed: its blind answers, and the script that turns them into the chart |
 

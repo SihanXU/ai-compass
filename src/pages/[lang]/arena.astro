@@ -1,0 +1,190 @@
+---
+// The arena: two ideologies drawn at random, the reader picks the better one, and the pick moves an Elo board.
+// The site is static, so the board has nowhere central to live: the picks are kept in this browser (localStorage).
+import Layout from '../../layouts/Layout.astro';
+import { clientData } from '../../lib/data.js';
+import { t, url, pack, LANGS } from '../../lib/i18n.js';
+
+export function getStaticPaths() { return LANGS.map((lang) => ({ params: { lang } })); }
+const { lang } = Astro.params;
+const strings = pack(lang, ['arenaVotes', 'arenaNone', 'arenaProvisional', 'arenaResetAsk', 'paradigm']);
+const data = { ...clientData(lang), strings, wiki: url(lang, 'wiki/') };
+---
+<Layout lang={lang} title={t(lang, 'arenaTitle')} path="arena" active="arena">
+    <main class="arena-page">
+        <div class="container">
+            <header class="arena-head">
+                <h1>{t(lang, 'arenaTitle')}</h1>
+                <p>{t(lang, 'arenaDek')}</p>
+            </header>
+
+            <section class="duel" data-duel>
+                <div class="duel-side" role="button" tabindex="0" data-side="a">
+                    <div class="duel-ball" data-ball></div>
+                    <h2 data-name></h2>
+                    <p class="motto" data-motto></p>
+                    <span class="pill" data-meta></span>
+                    <span class="btn primary big" data-pick>{t(lang, 'arenaPick')}</span>
+                </div>
+                <div class="duel-vs">
+                    <span class="vs">VS</span>
+                    <button type="button" class="ghost" data-skip>{t(lang, 'arenaSkip')}</button>
+                    <button type="button" class="ghost" data-swap>{t(lang, 'arenaSwap')}</button>
+                </div>
+                <div class="duel-side" role="button" tabindex="0" data-side="b">
+                    <div class="duel-ball" data-ball></div>
+                    <h2 data-name></h2>
+                    <p class="motto" data-motto></p>
+                    <span class="pill" data-meta></span>
+                    <span class="btn primary big" data-pick>{t(lang, 'arenaPick')}</span>
+                </div>
+            </section>
+
+            <p class="arena-foot">
+                <span data-count></span>
+                <span class="label">{t(lang, 'arenaKeys')}</span>
+                <button type="button" class="ghost" data-reset>{t(lang, 'arenaReset')}</button>
+            </p>
+
+            <section class="arena-board">
+                <div class="arena-board-head">
+                    <div>
+                        <h2>{t(lang, 'arenaBoard')}</h2>
+                        <p class="sub">{t(lang, 'arenaBoardDek')}</p>
+                    </div>
+                    <div class="seg" data-filter>
+                        <button type="button" class="on" data-only="1">{t(lang, 'arenaRated')}</button>
+                        <button type="button" data-only="0">{t(lang, 'arenaAll')}</button>
+                    </div>
+                </div>
+                <p class="muted arena-note">{t(lang, 'arenaLocalNote')}</p>
+                <div class="table"><table>
+                    <thead><tr>
+                        <th>{t(lang, 'arenaRank')}</th>
+                        <th class="l">{t(lang, 'arenaIdeology')}</th>
+                        <th>{t(lang, 'arenaRating')}</th>
+                        <th>{t(lang, 'arenaPicks')}</th>
+                        <th>{t(lang, 'arenaWins')}</th>
+                        <th>{t(lang, 'arenaLosses')}</th>
+                        <th>{t(lang, 'arenaWinRate')}</th>
+                    </tr></thead>
+                    <tbody data-rows></tbody>
+                </table></div>
+            </section>
+        </div>
+    </main>
+    <script type="application/json" id="compass-data" set:html={JSON.stringify(data)} />
+</Layout>
+
+<script>
+  import { newState, applyVote, board, pickPair, seen } from '../../lib/arena.js';
+  import { ballSvg } from '../../lib/ball.js';
+  import { ideologyColour } from '../../lib/compass.js';
+
+  const D = JSON.parse(document.getElementById('compass-data').textContent);
+  const S = D.strings;
+  const L = D.lang;
+  const KEY = 'ai-compass:arena:v1';
+  const IDS = D.ideologies.map((i) => i.id);
+  const BY = new Map(D.ideologies.map((i) => [i.id, i]));
+  const levelName = (n) => (D.levels.find((x) => x.level === n) || {})[L] || '';
+  const $ = (sel) => document.querySelector(sel);
+  const els = (sel) => [...document.querySelectorAll(sel)];
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  // the picks live in this browser; a browser that refuses storage (private mode) still plays, unsaved
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.v === 1) return v; } catch { /* no storage */ } return newState(); };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* no storage */ } };
+
+  let state = load();
+  let pair = pickPair(IDS, state);
+  let onlyRated = true;
+
+  function drawSide(node, ide) {
+    node.querySelector('[data-ball]').innerHTML = ballSvg(ideologyColour(ide).bg, 132, !!ide.place.ring);
+    node.querySelector('[data-name]').textContent = ide.name[L];
+    node.querySelector('[data-motto]').textContent = `“${ide.motto[L]}”`;
+    node.querySelector('[data-meta]').textContent = `${S.paradigm} ${ide.level} · ${levelName(ide.level)}`;
+  }
+
+  function drawBoard() {
+    const rows = board(state, IDS);
+    const shown = onlyRated ? rows.filter((r) => r.picks) : rows;
+    const body = $('[data-rows]');
+    body.innerHTML = '';
+    if (!shown.length) {
+      const tr = el('tr');
+      const td = el('td', 'l muted', S.arenaNone);
+      td.colSpan = 7;
+      tr.append(td);
+      body.append(tr);
+      return;
+    }
+    shown.forEach((r, i) => {
+      const ide = BY.get(r.id);
+      const tr = el('tr');
+      if (pair.includes(r.id)) tr.className = 'on-stage';
+      tr.append(el('td', null, String(i + 1)));
+      const cell = el('td', 'l');
+      const a = el('a', 'arena-ide');
+      a.href = D.wiki + r.id + '/';
+      a.insertAdjacentHTML('beforeend', ballSvg(ideologyColour(ide).bg, 26, !!ide.place.ring));
+      const tx = el('span');
+      tx.append(el('b', null, ide.name[L]), el('i', 'muted', ide.motto[L]));
+      a.append(tx);
+      cell.append(a);
+      if (r.picks && r.picks < 5) { const p = el('span', 'pill', S.arenaProvisional); p.title = S.arenaProvisional; cell.append(' ', p); }
+      tr.append(cell, el('td', null, String(Math.round(r.rating))), el('td', null, String(r.picks)),
+        el('td', null, String(r.wins)), el('td', null, String(r.losses)),
+        el('td', null, r.picks ? `${Math.round((r.wins / r.picks) * 100)}%` : '—'));
+      body.append(tr);
+    });
+  }
+
+  function render() {
+    const sides = els('[data-side]');
+    drawSide(sides[0], BY.get(pair[0]));
+    drawSide(sides[1], BY.get(pair[1]));
+    $('[data-count]').textContent = S.arenaVotes.replace('{n}', state.votes).replace('{k}', seen(state));
+    drawBoard();
+  }
+
+  function vote(side) {
+    const a = pair[0], b = pair[1];
+    if (!a || !b) return;
+    state = applyVote(state, side === 'a' ? a : b, side === 'a' ? b : a);
+    save();
+    pair = pickPair(IDS, state, pair);
+    render();
+  }
+  function skip() { pair = pickPair(IDS, state, pair); render(); }
+  function swap() { pair = [pair[1], pair[0]]; render(); }
+
+  els('[data-side]').forEach((node) => {
+    const go = () => vote(node.dataset.side);
+    node.addEventListener('click', go);
+    node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  $('[data-skip]').addEventListener('click', skip);
+  $('[data-swap]').addEventListener('click', swap);
+  $('[data-reset]').addEventListener('click', () => {
+    if (!confirm(S.arenaResetAsk)) return;
+    state = newState();
+    save();
+    pair = pickPair(IDS, state);
+    render();
+  });
+  els('[data-filter] button').forEach((b) => b.addEventListener('click', () => {
+    onlyRated = b.dataset.only === '1';
+    els('[data-filter] button').forEach((x) => x.classList.toggle('on', x === b));
+    drawBoard();
+  }));
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('button, a, input')) return;
+    if (e.key === 'ArrowLeft') vote('a');
+    else if (e.key === 'ArrowRight') vote('b');
+    else if (e.key === 's' || e.key === 'S') skip();
+  });
+
+  render();
+</script>
